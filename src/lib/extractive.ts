@@ -16,6 +16,15 @@ interface Candidate {
   score: number;
 }
 
+/** Count of letters and digits, ignoring punctuation and spaces. */
+function contentLength(sentence: string): number {
+  return (sentence.match(/[\p{L}\p{N}]/gu) ?? []).length;
+}
+
+function substantiveSentences(text: string): string[] {
+  return splitSentences(text).filter((sentence) => contentLength(sentence) >= 20);
+}
+
 function toCitation(chunk: RankedChunk): AnswerCitation {
   return {
     docName: chunk.docName,
@@ -40,7 +49,7 @@ export function extractiveAnswer(
 
   ranked.forEach((chunk, chunkRank) => {
     splitSentences(chunk.text).forEach((sentence, sentenceIndex) => {
-      if (sentence.length < 24) return;
+      if (contentLength(sentence) < 20) return;
       const tokens = tokenize(sentence);
       let overlap = 0;
       for (const term of terms) {
@@ -57,16 +66,34 @@ export function extractiveAnswer(
   });
 
   if (candidates.length === 0) {
+    // No sentence shares a term with the question: show the opening of the
+    // closest chunk instead of a useless fragment like "12.".
+    for (const chunk of ranked) {
+      const sentences = substantiveSentences(chunk.text);
+      if (sentences.length > 0) {
+        return {
+          text: sentences.slice(0, 2).join(" "),
+          weak: true,
+          citations: [toCitation(chunk)],
+        };
+      }
+    }
     const top = ranked[0];
-    const first = splitSentences(top.text)[0] ?? top.text.slice(0, 240);
-    return { text: first, weak: true, citations: [toCitation(top)] };
+    return {
+      text: top.text.slice(0, 280),
+      weak: true,
+      citations: [toCitation(top)],
+    };
   }
 
   candidates.sort((a, b) => b.score - a.score);
 
   const selected: Candidate[] = [];
   const seen = new Set<string>();
+  const bestScore = candidates[0].score;
   for (const candidate of candidates) {
+    // Skip sentences that are far weaker than the best match; they add noise.
+    if (selected.length > 0 && candidate.score < bestScore * 0.6) break;
     const key = candidate.sentence.toLowerCase().slice(0, 80);
     if (seen.has(key)) continue;
     seen.add(key);

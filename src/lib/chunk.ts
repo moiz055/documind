@@ -22,10 +22,24 @@ export function normalizeText(text: string): string {
 export function splitSentences(text: string): string[] {
   const normalized = normalizeText(text);
   if (!normalized) return [];
-  return normalized
+  const parts = normalized
     .split(/(?<=[.!?])\s+|\n{2,}/)
     .map((part) => part.trim())
     .filter(Boolean);
+
+  // Re-attach list markers ("12.", "a)", "iv.") to the sentence they introduce,
+  // so numbered documents do not produce fragments like "12.".
+  const marker = /^(\d{1,3}|[ivxlcdm]{1,6}|[a-z])[.)]$/i;
+  const merged: string[] = [];
+  for (const part of parts) {
+    const previous = merged[merged.length - 1];
+    if (previous !== undefined && marker.test(previous)) {
+      merged[merged.length - 1] = `${previous} ${part}`;
+    } else {
+      merged.push(part);
+    }
+  }
+  return merged;
 }
 
 function hardSplit(segment: string, maxChars: number): string[] {

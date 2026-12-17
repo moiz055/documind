@@ -20,6 +20,17 @@ describe("splitSentences", () => {
   it("returns an empty list for blank input", () => {
     expect(splitSentences("   \n  ")).toEqual([]);
   });
+
+  it("keeps numbered list markers with their sentence", () => {
+    expect(splitSentences("12. Verify the drawer opens. 13. Verify settings.")).toEqual([
+      "12. Verify the drawer opens.",
+      "13. Verify settings.",
+    ]);
+  });
+
+  it("keeps letter and roman numeral markers attached", () => {
+    expect(splitSentences("a) First item. iv. Fourth item.")).toEqual(["a) First item.", "iv. Fourth item."]);
+  });
 });
 
 describe("chunkText", () => {

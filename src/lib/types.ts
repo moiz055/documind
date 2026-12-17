@@ -33,5 +33,6 @@ export interface ChatMessage {
   text: string;
   mode?: "extractive" | "llm" | "note";
   weak?: boolean;
+  query?: string;
   citations?: AnswerCitation[];
 }

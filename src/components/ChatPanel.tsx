@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
 import type { ChatMessage } from "@/lib/types";
 import type { AnswerMode, EngineState, LlmState } from "./DocuMindApp";
+import { FileTag } from "./FileTag";
+import { Highlight } from "./Highlight";
 
 interface ChatPanelProps {
   messages: ChatMessage[];
@@ -176,7 +178,7 @@ export function ChatPanel({
               {message.text}
             </p>
           ) : (
-            <article key={message.id} className="msg msg-assistant">
+            <article key={message.id} className={`msg msg-assistant ${message.weak ? "is-weak" : ""}`}>
               <div className="msg-head">
                 <span className="msg-avatar" aria-hidden="true">
                   <SparkMark />
@@ -191,21 +193,22 @@ export function ChatPanel({
               <p className="msg-text">{message.text}</p>
               {message.weak && (
                 <p className="msg-hint">
-                  Closest passage only - no direct answer was found. Try rephrasing the question
-                  or adding more documents.
+                  No direct answer found - this is the closest passage. Try rephrasing the
+                  question or adding more documents.
                 </p>
               )}
               {message.citations && message.citations.length > 0 && (
-                <details className="citations">
-                  <summary>
-                    {message.citations.length} source{message.citations.length > 1 ? "s" : ""}
-                  </summary>
+                <div className="answer-sources">
+                  <p className="sources-label">
+                    {message.citations.length === 1 ? "Source" : `Sources (${message.citations.length})`}
+                  </p>
                   <ul>
                     {message.citations.map((citation, index) => (
                       <li key={`${citation.docName}-${index}`}>
                         <div className="citation-head">
-                          <strong>{citation.docName}</strong>
-                          <span className="score">
+                          <FileTag name={citation.docName} />
+                          <strong title={citation.docName}>{citation.docName}</strong>
+                          <span className="score" title="Relevance to the question">
                             <span
                               className="score-bar"
                               style={{ width: `${Math.round(Math.min(1, Math.max(0, citation.score)) * 100)}%` }}
@@ -213,11 +216,13 @@ export function ChatPanel({
                             {Math.round(citation.score * 100)}%
                           </span>
                         </div>
-                        <p>{citation.snippet}</p>
+                        <p className="citation-snippet">
+                          <Highlight text={citation.snippet} query={message.query} />
+                        </p>
                       </li>
                     ))}
                   </ul>
-                </details>
+                </div>
               )}
             </article>
           ),

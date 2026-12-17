@@ -2,8 +2,9 @@
 
 import { useRef, useState } from "react";
 import type { ChangeEvent, DragEvent, FormEvent } from "react";
-import { ACCEPT_ATTRIBUTE, extractTextFromFile, fileExtension, fileKind } from "@/lib/file-extract";
+import { ACCEPT_ATTRIBUTE, extractTextFromFile } from "@/lib/file-extract";
 import type { Doc } from "@/lib/types";
+import { FileTag } from "./FileTag";
 
 const MAX_DOC_CHARS = 200_000;
 const MAX_FILE_BYTES = 10 * 1024 * 1024;
@@ -34,14 +35,7 @@ function CloseIcon() {
 }
 
 function ExtensionTag({ name }: { name: string }) {
-  const extension = fileExtension(name);
-  const kind = fileKind(name);
-  const label = extension ? extension.toUpperCase().slice(0, 4) : "TXT";
-  return (
-    <span className={`ext-tag ext-${kind}`} aria-hidden="true">
-      {label}
-    </span>
-  );
+  return <FileTag name={name} />;
 }
 
 export function DocumentPanel({ docs, chunkCounts, onAdd, onRemove, onClear }: DocumentPanelProps) {

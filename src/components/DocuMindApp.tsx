@@ -213,6 +213,7 @@ export function DocuMindApp() {
             role: "assistant",
             mode: "llm",
             text: data.answer,
+            query: question,
             citations: ranked.slice(0, 3).map(toCitation),
           });
           return;
@@ -244,6 +245,7 @@ export function DocuMindApp() {
         mode: "extractive",
         text: extracted.text,
         weak: extracted.weak,
+        query: question,
         citations: extracted.citations,
       });
     } finally {

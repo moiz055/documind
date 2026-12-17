@@ -856,6 +856,12 @@ label:has(input:focus-visible) {
 .msg-text {
   margin: 0;
   white-space: pre-wrap;
+  font-size: 15px;
+  line-height: 1.65;
+}
+
+.msg-assistant.is-weak {
+  border-color: rgba(245, 194, 107, 0.4);
 }
 
 .msg-hint {
@@ -896,48 +902,55 @@ label:has(input:focus-visible) {
   animation-delay: 0.3s;
 }
 
-/* ---------- citations ---------- */
+/* ---------- answer sources ---------- */
 
-.citations {
-  margin-top: 11px;
+.answer-sources {
+  margin-top: 12px;
   border-top: 1px dashed var(--border);
-  padding-top: 9px;
+  padding-top: 10px;
 }
 
-.citations summary {
-  cursor: pointer;
-  font-size: 12px;
-  color: var(--accent);
-  user-select: none;
-  width: fit-content;
-  border-radius: 6px;
+.sources-label {
+  margin: 0 0 8px;
+  font-size: 10.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--faint);
 }
 
-.citations ul {
+.answer-sources ul {
   list-style: none;
-  margin: 10px 0 0;
+  margin: 0;
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
 }
 
-.citations li {
+.answer-sources li {
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
-  padding: 10px 12px;
+  padding: 9px 12px 10px;
   background: rgba(4, 8, 15, 0.5);
+}
+
+.answer-sources .ext-tag {
+  flex: none;
+  width: 32px;
+  height: 22px;
+  font-size: 8.5px;
+  border-radius: 6px;
 }
 
 .citation-head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  margin-bottom: 4px;
+  gap: 8px;
 }
 
 .citation-head strong {
+  flex: 1;
+  min-width: 0;
   font-size: 12.5px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -963,10 +976,21 @@ label:has(input:focus-visible) {
   background: rgba(56, 225, 198, 0.16);
 }
 
-.citations li p {
-  margin: 0;
+.citation-snippet {
+  margin: 6px 0 0;
   font-size: 12.5px;
   color: var(--muted);
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+mark {
+  background: rgba(56, 225, 198, 0.22);
+  color: #d6fff8;
+  border-radius: 3px;
+  padding: 0 2px;
 }
 
 /* ---------- composer ---------- */
