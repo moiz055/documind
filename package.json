@@ -1,0 +1,32 @@
+{
+  "name": "documind",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Local-first AI document assistant: ask questions across your documents with in-browser embeddings, retrieval and citations.",
+  "author": "Abdul Moiz",
+  "license": "MIT",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "eval": "tsx scripts/eval-retrieval.ts"
+  },
+  "dependencies": {
+    "@huggingface/transformers": "^4.3.2",
+    "next": "^16.5.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.9.0",
+    "vitest": "^5.1.2"
+  }
+}
