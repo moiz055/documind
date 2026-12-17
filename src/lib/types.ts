@@ -24,14 +24,14 @@ export interface RankedChunk extends Chunk {
 export interface AnswerCitation {
   docName: string;
   snippet: string;
-  score: number;
+  score?: number;
 }
 
 export interface ChatMessage {
   id: string;
   role: "user" | "assistant";
   text: string;
-  mode?: "extractive" | "llm" | "note";
+  mode?: "extractive" | "llm" | "note" | "summary";
   weak?: boolean;
   query?: string;
   citations?: AnswerCitation[];

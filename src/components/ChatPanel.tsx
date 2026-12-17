@@ -186,7 +186,11 @@ export function ChatPanel({
                 <span className="msg-author">DocuMind</span>
                 {message.mode && (
                   <span className={`badge ${message.mode === "llm" ? "badge-llm" : "badge-local"}`}>
-                    {message.mode === "llm" ? "Gemini" : "Local extractive"}
+                    {message.mode === "llm"
+                      ? "Gemini"
+                      : message.mode === "summary"
+                        ? "Local summary"
+                        : "Local extractive"}
                   </span>
                 )}
               </div>
@@ -208,13 +212,15 @@ export function ChatPanel({
                         <div className="citation-head">
                           <FileTag name={citation.docName} />
                           <strong title={citation.docName}>{citation.docName}</strong>
-                          <span className="score" title="Relevance to the question">
-                            <span
-                              className="score-bar"
-                              style={{ width: `${Math.round(Math.min(1, Math.max(0, citation.score)) * 100)}%` }}
-                            />
-                            {Math.round(citation.score * 100)}%
-                          </span>
+                          {typeof citation.score === "number" && (
+                            <span className="score" title="Relevance to the question">
+                              <span
+                                className="score-bar"
+                                style={{ width: `${Math.round(Math.min(1, Math.max(0, citation.score)) * 100)}%` }}
+                              />
+                              {Math.round(citation.score * 100)}%
+                            </span>
+                          )}
                         </div>
                         <p className="citation-snippet">
                           <Highlight text={citation.snippet} query={message.query} />

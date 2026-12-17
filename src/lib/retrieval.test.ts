@@ -23,9 +23,10 @@ describe("rankChunks", () => {
     expect(ranked[0].score).toBeCloseTo(1);
   });
 
-  it("drops chunks with no positive similarity", () => {
+  it("keeps the closest chunks even when similarity is zero", () => {
     const ranked = rankChunks([0, 0, 1], chunks);
-    expect(ranked).toEqual([]);
+    expect(ranked).toHaveLength(3);
+    for (const chunk of ranked) expect(chunk.score).toBe(0);
   });
 });
 

@@ -1,6 +1,6 @@
 import { splitSentences } from "./chunk";
 import { queryTerms, termMatches, tokenize } from "./similarity";
-import type { AnswerCitation, RankedChunk } from "./types";
+import type { AnswerCitation, Chunk, RankedChunk } from "./types";
 
 export interface ExtractedAnswer {
   text: string;
@@ -23,6 +23,44 @@ function contentLength(sentence: string): number {
 
 function substantiveSentences(text: string): string[] {
   return splitSentences(text).filter((sentence) => contentLength(sentence) >= 20);
+}
+
+/** True when the question asks for an overview rather than a specific fact. */
+export function isSummaryRequest(question: string): boolean {
+  const normalized = question.toLowerCase();
+  return /\b(summar|overview|main points|key points|tl;?dr|gist)\b/.test(normalized) ||
+    /\bwhat is (this|the) (document|file|pdf|text) about\b/.test(normalized);
+}
+
+/**
+ * A short extractive summary: the opening sentences of each document,
+ * at most two per document. Needs no embeddings, so it also works
+ * while the model is still loading.
+ */
+export function summarizeDocuments(chunks: Chunk[], maxSentences = 5): ExtractedAnswer {
+  const sentences: string[] = [];
+  const citations: AnswerCitation[] = [];
+  const perDoc = new Map<string, number>();
+  const citedDocs = new Set<string>();
+
+  for (const chunk of chunks) {
+    if (sentences.length >= maxSentences) break;
+    const used = perDoc.get(chunk.docId) ?? 0;
+    if (used >= 2) continue;
+    const sentence = substantiveSentences(chunk.text)[0];
+    if (!sentence) continue;
+    sentences.push(sentence);
+    perDoc.set(chunk.docId, used + 1);
+    if (!citedDocs.has(chunk.docId)) {
+      citedDocs.add(chunk.docId);
+      citations.push({
+        docName: chunk.docName,
+        snippet: chunk.text.length > 320 ? `${chunk.text.slice(0, 317)}...` : chunk.text,
+      });
+    }
+  }
+
+  return { text: sentences.join(" "), weak: false, citations };
 }
 
 function toCitation(chunk: RankedChunk): AnswerCitation {

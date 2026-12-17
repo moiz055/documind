@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { chunkText } from "@/lib/chunk";
 import { embedTexts, loadEmbedder } from "@/lib/embedder";
-import { extractiveAnswer } from "@/lib/extractive";
+import { extractiveAnswer, isSummaryRequest, summarizeDocuments } from "@/lib/extractive";
 import { DEFAULT_TOP_K, rankChunks, rankChunksByKeyword } from "@/lib/retrieval";
 import { loadDocs, saveDocs } from "@/lib/storage";
 import type { AnswerCitation, ChatMessage, Chunk, Doc, RankedChunk } from "@/lib/types";
@@ -163,6 +163,22 @@ export function DocuMindApp() {
     appendMessage({ id: newId(), role: "user", text: question });
 
     try {
+      // Summary questions do not need retrieval: sample the documents directly.
+      if (isSummaryRequest(question)) {
+        const summary = summarizeDocuments(chunks);
+        if (summary.text) {
+          appendMessage({
+            id: newId(),
+            role: "assistant",
+            mode: "summary",
+            text: summary.text,
+            query: question,
+            citations: summary.citations,
+          });
+          return;
+        }
+      }
+
       let ranked: RankedChunk[] = [];
       if (engine.status === "ready") {
         try {

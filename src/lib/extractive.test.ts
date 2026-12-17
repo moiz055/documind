@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { extractiveAnswer } from "./extractive";
-import type { RankedChunk } from "./types";
+import { extractiveAnswer, isSummaryRequest, summarizeDocuments } from "./extractive";
+import type { Chunk, RankedChunk } from "./types";
 
 function ranked(id: string, text: string, score: number): RankedChunk {
   return { id, docId: "doc", docName: "handbook.md", index: Number(id), text, score };
@@ -81,5 +81,44 @@ describe("extractiveAnswer", () => {
     expect(answer.weak).toBe(true);
     expect(answer.text.length).toBeGreaterThan(30);
     expect(answer.text).not.toMatch(/^12\.$/);
+  });
+});
+
+describe("isSummaryRequest", () => {
+  it("recognizes summary-style questions", () => {
+    expect(isSummaryRequest("Summarize the main points")).toBe(true);
+    expect(isSummaryRequest("give me an overview")).toBe(true);
+    expect(isSummaryRequest("What is this document about?")).toBe(true);
+    expect(isSummaryRequest("tl;dr")).toBe(true);
+  });
+
+  it("rejects fact lookups", () => {
+    expect(isSummaryRequest("What is the refund policy?")).toBe(false);
+    expect(isSummaryRequest("How much does the Team plan cost?")).toBe(false);
+  });
+});
+
+describe("summarizeDocuments", () => {
+  function chunk(id: string, docId: string, docName: string, text: string): Chunk {
+    return { id, docId, docName, index: Number(id), text };
+  }
+
+  it("takes opening sentences from each document with citations", () => {
+    const chunks = [
+      chunk("0", "a", "handbook.md", "Nimbus Notes is a note-taking app for small teams. It supports markdown and offline editing."),
+      chunk("1", "a", "handbook.md", "Pricing starts at 8 dollars per member. Annual billing saves 20 percent."),
+      chunk("2", "b", "security.md", "Notes are encrypted in transit with TLS and at rest with AES-256."),
+    ];
+    const summary = summarizeDocuments(chunks);
+    expect(summary.text).toContain("note-taking app");
+    expect(summary.text).toContain("encrypted in transit");
+    expect(summary.citations.map((c) => c.docName)).toEqual(["handbook.md", "security.md"]);
+    expect(summary.citations[0].score).toBeUndefined();
+    expect(summary.weak).toBe(false);
+  });
+
+  it("returns nothing for documents without substantive text", () => {
+    const summary = summarizeDocuments([chunk("0", "a", "tiny.txt", "1.")]);
+    expect(summary.text).toBe("");
   });
 });

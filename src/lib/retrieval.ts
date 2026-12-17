@@ -18,7 +18,6 @@ export function rankChunks(
       text: chunk.text,
       score: cosineSimilarity(queryVector, chunk.vector),
     }))
-    .filter((chunk) => chunk.score > 0)
     .sort((a, b) => b.score - a.score)
     .slice(0, k);
 }
