@@ -57,6 +57,23 @@ export function fileKind(name: string): FileKind {
   return "text";
 }
 
+/** Whether the file type is one the app knows how to read. */
+export function isAcceptedFileName(name: string): boolean {
+  return ACCEPTED_EXTENSIONS.includes(fileExtension(name));
+}
+
+/**
+ * Heuristic for content that is not text (e.g. a binary file dropped on the
+ * panel): NUL bytes or a high share of control/replacement characters.
+ */
+export function looksBinary(text: string): boolean {
+  if (text.includes("\u0000")) return true;
+  const sample = text.slice(0, 4000);
+  if (sample.length === 0) return false;
+  const control = (sample.match(/[\u0000-\u0008\u000E-\u001F\uFFFD]/g) ?? []).length;
+  return control / sample.length > 0.05;
+}
+
 async function extractPdf(file: File): Promise<string> {
   const pdfjs = await import("pdfjs-dist");
   // The parser itself is bundled locally; only its worker script comes from the CDN.

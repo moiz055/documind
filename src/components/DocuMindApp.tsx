@@ -4,7 +4,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { chunkText } from "@/lib/chunk";
 import { embedTexts, loadEmbedder } from "@/lib/embedder";
 import { extractiveAnswer, isSummaryRequest, summarizeDocuments } from "@/lib/extractive";
-import { DEFAULT_TOP_K, rankChunks, rankChunksByKeyword } from "@/lib/retrieval";
+import { rankChunks, rankChunksByKeyword, DEFAULT_TOP_K } from "@/lib/retrieval";
+import { queryTerms } from "@/lib/similarity";
 import { loadDocs, saveDocs } from "@/lib/storage";
 import type { AnswerCitation, ChatMessage, Chunk, Doc, RankedChunk } from "@/lib/types";
 import { ChatPanel } from "./ChatPanel";
@@ -40,7 +41,7 @@ function toCitation(chunk: RankedChunk): AnswerCitation {
   };
 }
 
-function EnginePill({ engine }: { engine: EngineState }) {
+function EnginePill({ engine, onRetry }: { engine: EngineState; onRetry: () => void }) {
   if (engine.status === "ready") {
     return (
       <span className="status-pill is-ready">
@@ -52,6 +53,9 @@ function EnginePill({ engine }: { engine: EngineState }) {
     return (
       <span className="status-pill is-warning" title={engine.detail}>
         <span className="status-dot" /> Keyword mode
+        <button type="button" className="pill-retry" onClick={onRetry}>
+          Retry
+        </button>
       </span>
     );
   }
@@ -71,7 +75,9 @@ export function DocuMindApp() {
   const [engine, setEngine] = useState<EngineState>({ status: "loading" });
   const [llm, setLlm] = useState<LlmState>({ available: false });
   const [answerMode, setAnswerMode] = useState<AnswerMode>("local");
+  const [storageWarning, setStorageWarning] = useState(false);
   const vectorCache = useRef(new Map<string, Float32Array>());
+  const askingRef = useRef(false);
 
   const chunks = useMemo<Chunk[]>(
     () =>
@@ -99,7 +105,7 @@ export function DocuMindApp() {
   }, []);
 
   useEffect(() => {
-    if (hydrated) saveDocs(docs);
+    if (hydrated) setStorageWarning(!saveDocs(docs));
   }, [docs, hydrated]);
 
   useEffect(() => {
@@ -138,6 +144,20 @@ export function DocuMindApp() {
     };
   }, []);
 
+  function retryEngine() {
+    setEngine({ status: "loading" });
+    loadEmbedder((progress) => {
+      if (progress.status !== "progress" || typeof progress.progress !== "number") return;
+      setEngine((current) =>
+        current.status === "loading" ? { status: "loading", progress: progress.progress } : current,
+      );
+    })
+      .then(() => setEngine({ status: "ready" }))
+      .catch((error: unknown) => {
+        setEngine({ status: "fallback", detail: error instanceof Error ? error.message : String(error) });
+      });
+  }
+
   function handleAdd(name: string, text: string) {
     setDocs((current) => [
       ...current,
@@ -158,11 +178,22 @@ export function DocuMindApp() {
   }
 
   async function handleAsk(question: string) {
-    if (asking || chunks.length === 0) return;
+    if (askingRef.current || chunks.length === 0) return;
+    askingRef.current = true;
     setAsking(true);
     appendMessage({ id: newId(), role: "user", text: question });
 
     try {
+      if (queryTerms(question).length === 0) {
+        appendMessage({
+          id: newId(),
+          role: "assistant",
+          mode: "note",
+          text: "Add a few more words to your question so I know what to look for.",
+        });
+        return;
+      }
+
       // Summary questions do not need retrieval: sample the documents directly.
       if (isSummaryRequest(question)) {
         const summary = summarizeDocuments(chunks);
@@ -194,6 +225,12 @@ export function DocuMindApp() {
           }));
           ranked = rankChunks(questionVector, embedded, DEFAULT_TOP_K);
         } catch {
+          appendMessage({
+            id: newId(),
+            role: "assistant",
+            mode: "note",
+            text: "Embedding failed, so this answer uses keyword search instead.",
+          });
           ranked = rankChunksByKeyword(question, chunks, DEFAULT_TOP_K);
         }
       } else {
@@ -265,6 +302,7 @@ export function DocuMindApp() {
         citations: extracted.citations,
       });
     } finally {
+      askingRef.current = false;
       setAsking(false);
     }
   }
@@ -286,7 +324,7 @@ export function DocuMindApp() {
           </div>
         </div>
         <div className="header-right">
-          <EnginePill engine={engine} />
+          <EnginePill engine={engine} onRetry={retryEngine} />
           <a
             className="gh-link"
             href="https://github.com/moiz055/documind"
@@ -305,6 +343,7 @@ export function DocuMindApp() {
           onAdd={handleAdd}
           onRemove={handleRemove}
           onClear={handleClear}
+          storageWarning={storageWarning}
         />
         <ChatPanel
           messages={messages}

@@ -31,6 +31,18 @@ describe("splitSentences", () => {
   it("keeps letter and roman numeral markers attached", () => {
     expect(splitSentences("a) First item. iv. Fourth item.")).toEqual(["a) First item.", "iv. Fourth item."]);
   });
+
+  it("does not split after common abbreviations", () => {
+    expect(splitSentences("Use a tool, e.g. a hammer. Then rest.")).toEqual([
+      "Use a tool, e.g. a hammer.",
+      "Then rest.",
+    ]);
+    expect(splitSentences("Dr. Smith arrived. He waited.")).toEqual(["Dr. Smith arrived.", "He waited."]);
+    expect(splitSentences("Compare apples vs. oranges. Both are fruit.")).toEqual([
+      "Compare apples vs. oranges.",
+      "Both are fruit.",
+    ]);
+  });
 });
 
 describe("chunkText", () => {

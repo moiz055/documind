@@ -94,6 +94,8 @@ export function ChatPanel({
 
   function handleKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
     if (event.key === "Enter" && !event.shiftKey) {
+      // Do not send while an IME (e.g. Urdu or Chinese input) is composing.
+      if (event.nativeEvent.isComposing) return;
       event.preventDefault();
       submit();
     }
@@ -145,6 +147,8 @@ export function ChatPanel({
                   type="button"
                   className="chip"
                   onClick={() => setInput(suggestion.label)}
+                  disabled={!canAsk}
+                  title={canAsk ? undefined : "Add a document first"}
                 >
                   <SuggestionIcon name={suggestion.icon} />
                   {suggestion.label}

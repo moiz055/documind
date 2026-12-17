@@ -198,6 +198,23 @@ a:hover {
   border-color: rgba(245, 194, 107, 0.35);
 }
 
+.pill-retry {
+  margin-left: 4px;
+  border: 1px solid rgba(245, 194, 107, 0.4);
+  background: rgba(245, 194, 107, 0.12);
+  color: #f7dcae;
+  font: inherit;
+  font-size: 11px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.pill-retry:hover {
+  background: rgba(245, 194, 107, 0.22);
+}
+
 .gh-link {
   display: inline-flex;
   align-items: center;
@@ -477,6 +494,23 @@ label:has(input:focus-visible) {
   color: var(--danger);
 }
 
+.field-warning {
+  margin: 0;
+  font-size: 12px;
+  color: var(--warning);
+}
+
+.drop-zone.is-disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.drop-zone.is-disabled:hover {
+  border-color: var(--border-strong);
+  background: none;
+  color: var(--muted);
+}
+
 .doc-list {
   list-style: none;
   margin: 0;
@@ -737,6 +771,17 @@ label:has(input:focus-visible) {
   border-color: var(--accent);
   background: rgba(56, 225, 198, 0.08);
   transform: translateY(-1px);
+}
+
+.chip:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.chip:disabled:hover {
+  border-color: var(--border-strong);
+  background: rgba(9, 15, 26, 0.65);
+  transform: none;
 }
 
 .how-it-works {

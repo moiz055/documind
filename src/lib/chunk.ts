@@ -27,13 +27,15 @@ export function splitSentences(text: string): string[] {
     .map((part) => part.trim())
     .filter(Boolean);
 
-  // Re-attach list markers ("12.", "a)", "iv.") to the sentence they introduce,
-  // so numbered documents do not produce fragments like "12.".
+  // Re-attach list markers ("12.", "a)", "iv.") and abbreviations ("e.g.", "Dr.")
+  // to the sentence they belong to, so numbered documents do not produce
+  // fragments like "12." and "e.g." does not end a sentence.
   const marker = /^(\d{1,3}|[ivxlcdm]{1,6}|[a-z])[.)]$/i;
+  const abbreviation = /(?:^|\s)(?:e\.g|i\.e|etc|vs|mr|mrs|ms|dr|prof|sr|jr|fig|no|approx|al|inc|ltd|[a-z])\.$/i;
   const merged: string[] = [];
   for (const part of parts) {
     const previous = merged[merged.length - 1];
-    if (previous !== undefined && marker.test(previous)) {
+    if (previous !== undefined && (marker.test(previous) || abbreviation.test(previous))) {
       merged[merged.length - 1] = `${previous} ${part}`;
     } else {
       merged.push(part);

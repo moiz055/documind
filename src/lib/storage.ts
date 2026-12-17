@@ -1,7 +1,7 @@
 import type { Doc } from "./types";
 
 const STORAGE_KEY = "documind.docs.v1";
-const MAX_DOCS = 20;
+export const MAX_DOCS = 20;
 
 function isDoc(value: unknown): value is Doc {
   if (typeof value !== "object" || value === null) return false;
@@ -27,11 +27,13 @@ export function loadDocs(): Doc[] {
   }
 }
 
-export function saveDocs(docs: Doc[]): void {
-  if (typeof window === "undefined") return;
+export function saveDocs(docs: Doc[]): boolean {
+  if (typeof window === "undefined") return false;
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(docs.slice(-MAX_DOCS)));
+    return true;
   } catch {
     // Storage can be full or disabled; the app keeps working in memory.
+    return false;
   }
 }

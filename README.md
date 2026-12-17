@@ -93,8 +93,8 @@ npm test
 ```
 
 ```text
- Test Files  4 passed (4)
-      Tests  27 passed (27)
+ Test Files  5 passed (5)
+      Tests  51 passed (51)
 ```
 
 The retrieval evaluation embeds three sample documents and six labeled questions with the real model and reports **hit@3** and **MRR** (currently `6/6`, MRR `1.000`):
