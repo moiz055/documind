@@ -145,7 +145,7 @@ export function DocumentPanel({ docs, chunkCounts, onAdd, onRemove, onClear }: D
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
           placeholder="Paste notes, an article, a README or a report..."
-          rows={4}
+          rows={3}
           aria-label="Document text"
         />
         <div className="add-row">

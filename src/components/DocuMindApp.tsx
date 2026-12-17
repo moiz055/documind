@@ -280,7 +280,7 @@ export function DocuMindApp() {
         </div>
       </header>
 
-      <main className="app-main">
+      <main className={`app-main ${docs.length > 0 ? "has-docs" : ""}`}>
         <DocumentPanel
           docs={docs}
           chunkCounts={chunkCounts}

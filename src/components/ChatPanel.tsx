@@ -133,8 +133,8 @@ export function ChatPanel({
             </div>
             <h2>Ask across your documents</h2>
             <p>
-              Add a few sources on the left, then ask a question. DocuMind finds the most
-              relevant passages and answers with citations.
+              Add a few sources, then ask a question. DocuMind finds the most relevant
+              passages and answers with citations.
             </p>
             <div className="suggestion-row">
               {SUGGESTIONS.map((suggestion) => (
