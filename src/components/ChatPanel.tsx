@@ -18,10 +18,51 @@ interface ChatPanelProps {
 }
 
 const SUGGESTIONS = [
-  "Summarize the main points",
-  "What are the key risks?",
-  "List the action items",
+  { icon: "spark", label: "Summarize the main points" },
+  { icon: "shield", label: "What are the key risks?" },
+  { icon: "list", label: "List the action items" },
 ];
+
+function SuggestionIcon({ name }: { name: string }) {
+  if (name === "shield") {
+    return (
+      <svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round">
+        <path d="M12 3l7 3v5c0 4.5-3 7.6-7 9-4-1.4-7-4.5-7-9V6z" />
+        <path d="M9 12l2 2 4-4" strokeLinecap="round" />
+      </svg>
+    );
+  }
+  if (name === "list") {
+    return (
+      <svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+        <path d="M9 6h11M9 12h11M9 18h11" />
+        <path d="M4.5 6h.01M4.5 12h.01M4.5 18h.01" strokeWidth="2.6" />
+      </svg>
+    );
+  }
+  return (
+    <svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round">
+      <path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z" />
+    </svg>
+  );
+}
+
+function SendIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M4 12h15M13 5l7 7-7 7" />
+    </svg>
+  );
+}
+
+function SparkMark() {
+  return (
+    <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z" />
+      <path d="M19 15l.9 2.6L22.5 18.5l-2.6.9L19 22l-.9-2.6-2.6-.9 2.6-.9z" />
+    </svg>
+  );
+}
 
 export function ChatPanel({
   messages,
@@ -88,10 +129,7 @@ export function ChatPanel({
         {messages.length === 0 && (
           <div className="empty-state">
             <div className="empty-mark" aria-hidden="true">
-              <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z" />
-                <path d="M19 15l.9 2.6L22.5 18.5l-2.6.9L19 22l-.9-2.6-2.6-.9 2.6-.9z" />
-              </svg>
+              <SparkMark />
             </div>
             <h2>Ask across your documents</h2>
             <p>
@@ -101,19 +139,29 @@ export function ChatPanel({
             <div className="suggestion-row">
               {SUGGESTIONS.map((suggestion) => (
                 <button
-                  key={suggestion}
+                  key={suggestion.label}
                   type="button"
                   className="chip"
-                  onClick={() => setInput(suggestion)}
+                  onClick={() => setInput(suggestion.label)}
                 >
-                  {suggestion}
+                  <SuggestionIcon name={suggestion.icon} />
+                  {suggestion.label}
                 </button>
               ))}
             </div>
             <ol className="how-it-works">
-              <li>Chunk your documents into overlapping passages.</li>
-              <li>Embed the passages and your question locally with all-MiniLM-L6-v2.</li>
-              <li>Rank by cosine similarity, then answer with citations.</li>
+              <li>
+                <span className="step-number">1</span>
+                <span>Your documents are split into overlapping passages.</span>
+              </li>
+              <li>
+                <span className="step-number">2</span>
+                <span>Passages and questions are embedded locally with all-MiniLM-L6-v2.</span>
+              </li>
+              <li>
+                <span className="step-number">3</span>
+                <span>The closest passages are ranked and answered with citations.</span>
+              </li>
             </ol>
           </div>
         )}
@@ -130,6 +178,9 @@ export function ChatPanel({
           ) : (
             <article key={message.id} className="msg msg-assistant">
               <div className="msg-head">
+                <span className="msg-avatar" aria-hidden="true">
+                  <SparkMark />
+                </span>
                 <span className="msg-author">DocuMind</span>
                 {message.mode && (
                   <span className={`badge ${message.mode === "llm" ? "badge-llm" : "badge-local"}`}>
@@ -182,31 +233,35 @@ export function ChatPanel({
       </div>
 
       <div className="composer">
-        <textarea
-          value={input}
-          onChange={(event) => setInput(event.target.value)}
-          onKeyDown={handleKeyDown}
-          placeholder={
-            docCount === 0
-              ? "Add a document first..."
-              : engine.status === "loading"
-                ? "Ask something - your question will be embedded once the model loads..."
-                : "Ask a question about your documents..."
-          }
-          rows={2}
-          disabled={!canAsk || asking}
-          aria-label="Question"
-        />
-        <button
-          type="button"
-          className="button button-primary send-button"
-          onClick={submit}
-          disabled={!input.trim() || asking || !canAsk}
-        >
-          {asking ? "Thinking..." : "Ask"}
-        </button>
+        <div className="composer-box">
+          <textarea
+            value={input}
+            onChange={(event) => setInput(event.target.value)}
+            onKeyDown={handleKeyDown}
+            placeholder={
+              docCount === 0
+                ? "Add a document first..."
+                : engine.status === "loading"
+                  ? "Ask something - your question will be embedded once the model loads..."
+                  : "Ask a question about your documents..."
+            }
+            rows={2}
+            disabled={!canAsk || asking}
+            aria-label="Question"
+          />
+          <button
+            type="button"
+            className="send-button"
+            onClick={submit}
+            disabled={!input.trim() || asking || !canAsk}
+            aria-label="Ask"
+            title="Ask (Enter)"
+          >
+            {asking ? <span className="send-spinner" aria-hidden="true" /> : <SendIcon />}
+          </button>
+        </div>
+        <p className="composer-hint">Enter to send · Shift+Enter for a new line</p>
       </div>
-      <p className="composer-hint">Enter to send · Shift+Enter for a new line</p>
     </section>
   );
 }

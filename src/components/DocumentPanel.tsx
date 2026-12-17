@@ -1,10 +1,12 @@
 "use client";
 
 import { useRef, useState } from "react";
-import type { ChangeEvent, FormEvent } from "react";
+import type { ChangeEvent, DragEvent, FormEvent } from "react";
+import { ACCEPT_ATTRIBUTE, extractTextFromFile, fileExtension, fileKind } from "@/lib/file-extract";
 import type { Doc } from "@/lib/types";
 
 const MAX_DOC_CHARS = 200_000;
+const MAX_FILE_BYTES = 10 * 1024 * 1024;
 
 interface DocumentPanelProps {
   docs: Doc[];
@@ -14,12 +16,31 @@ interface DocumentPanelProps {
   onClear: () => void;
 }
 
-function FileIcon() {
+function UploadIcon() {
   return (
-    <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round">
-      <path d="M6 3h8l4 4v14H6z" />
-      <path d="M14 3v4h4M9 12h6M9 16h4" strokeLinecap="round" />
+    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M12 16V4m0 0L7 9m5-5 5 5" />
+      <path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" />
     </svg>
+  );
+}
+
+function CloseIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+      <path d="M6 6l12 12M18 6L6 18" />
+    </svg>
+  );
+}
+
+function ExtensionTag({ name }: { name: string }) {
+  const extension = fileExtension(name);
+  const kind = fileKind(name);
+  const label = extension ? extension.toUpperCase().slice(0, 4) : "TXT";
+  return (
+    <span className={`ext-tag ext-${kind}`} aria-hidden="true">
+      {label}
+    </span>
   );
 }
 
@@ -27,6 +48,8 @@ export function DocumentPanel({ docs, chunkCounts, onAdd, onRemove, onClear }: D
   const [draft, setDraft] = useState("");
   const [name, setName] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [dragging, setDragging] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
 
   function handlePasteSubmit(event: FormEvent<HTMLFormElement>) {
@@ -43,31 +66,69 @@ export function DocumentPanel({ docs, chunkCounts, onAdd, onRemove, onClear }: D
     setError(null);
   }
 
-  async function handleFiles(event: ChangeEvent<HTMLInputElement>) {
-    const files = Array.from(event.target.files ?? []);
-    event.target.value = "";
+  async function handleFiles(fileList: FileList | File[]) {
+    const files = Array.from(fileList);
     if (files.length === 0) return;
     setError(null);
-    for (const file of files) {
-      if (file.size > MAX_DOC_CHARS) {
-        setError(`${file.name} is too large. The limit is ${MAX_DOC_CHARS.toLocaleString()} characters.`);
-        continue;
-      }
-      try {
-        const text = await file.text();
-        if (!text.trim()) {
-          setError(`${file.name} appears to be empty.`);
+    setBusy(true);
+    try {
+      for (const file of files) {
+        if (file.size > MAX_FILE_BYTES) {
+          setError(`${file.name} is larger than 10 MB.`);
           continue;
         }
-        onAdd(file.name, text);
-      } catch {
-        setError(`Could not read ${file.name}.`);
+        try {
+          const text = (await extractTextFromFile(file)).trim();
+          if (!text) {
+            setError(`${file.name}: no readable text found.`);
+            continue;
+          }
+          if (text.length > MAX_DOC_CHARS) {
+            setError(`${file.name}: extracted text is too long (${text.length.toLocaleString()} characters, limit ${MAX_DOC_CHARS.toLocaleString()}).`);
+            continue;
+          }
+          onAdd(file.name, text);
+        } catch (cause) {
+          const message = cause instanceof Error ? cause.message : "unknown error";
+          setError(`${file.name}: could not be read (${message}).`);
+        }
       }
+    } finally {
+      setBusy(false);
     }
   }
 
+  function handleFileInput(event: ChangeEvent<HTMLInputElement>) {
+    const files = event.target.files ? Array.from(event.target.files) : [];
+    event.target.value = "";
+    if (files.length > 0) void handleFiles(files);
+  }
+
+  function handleDragOver(event: DragEvent<HTMLElement>) {
+    event.preventDefault();
+    setDragging(true);
+  }
+
+  function handleDragLeave(event: DragEvent<HTMLElement>) {
+    event.preventDefault();
+    if (event.currentTarget.contains(event.relatedTarget as Node | null)) return;
+    setDragging(false);
+  }
+
+  function handleDrop(event: DragEvent<HTMLElement>) {
+    event.preventDefault();
+    setDragging(false);
+    if (event.dataTransfer.files.length > 0) void handleFiles(event.dataTransfer.files);
+  }
+
   return (
-    <section className="panel sources-panel" aria-label="Documents">
+    <section
+      className={`panel sources-panel ${dragging ? "is-dragging" : ""}`}
+      aria-label="Documents"
+      onDragOver={handleDragOver}
+      onDragLeave={handleDragLeave}
+      onDrop={handleDrop}
+    >
       <div className="panel-head">
         <h2>
           Sources <span className="count-badge">{docs.length}</span>
@@ -99,19 +160,23 @@ export function DocumentPanel({ docs, chunkCounts, onAdd, onRemove, onClear }: D
             Add text
           </button>
         </div>
-        <label className="file-button">
+
+        <label className="drop-zone">
           <input
             ref={fileInput}
             type="file"
             multiple
             hidden
-            accept=".txt,.md,.markdown,.csv,.tsv,.json,.log,.ts,.tsx,.js,.jsx,.py,.html,.css,.yml,.yaml"
-            onChange={handleFiles}
+            accept={ACCEPT_ATTRIBUTE}
+            onChange={handleFileInput}
           />
-          <FileIcon />
-          Upload text files
+          <span className="drop-icon">
+            <UploadIcon />
+          </span>
+          <span className="drop-title">{busy ? "Reading files..." : "Drop files here or browse"}</span>
+          <span className="drop-hint">PDF, Excel, Word, CSV, text, code and more</span>
         </label>
-        <p className="field-hint">Text-based files only. Nothing is uploaded to a server.</p>
+        <p className="field-hint">Files are parsed in your browser. Nothing is uploaded.</p>
         {error && (
           <p className="field-error" role="alert">
             {error}
@@ -127,9 +192,7 @@ export function DocumentPanel({ docs, chunkCounts, onAdd, onRemove, onClear }: D
         )}
         {docs.map((doc) => (
           <li key={doc.id} className="doc-item">
-            <span className="doc-icon" aria-hidden="true">
-              <FileIcon />
-            </span>
+            <ExtensionTag name={doc.name} />
             <span className="doc-info">
               <strong title={doc.name}>{doc.name}</strong>
               <span>
@@ -142,7 +205,7 @@ export function DocumentPanel({ docs, chunkCounts, onAdd, onRemove, onClear }: D
               onClick={() => onRemove(doc.id)}
               aria-label={`Remove ${doc.name}`}
             >
-              ×
+              <CloseIcon />
             </button>
           </li>
         ))}

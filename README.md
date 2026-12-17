@@ -10,7 +10,8 @@ Most "chat with your docs" demos send every document to a third-party API. DocuM
 
 ## Features
 
-- **Add sources** by pasting text or uploading text-based files (`.txt`, `.md`, `.csv`, `.json`, code, logs). Documents persist in local storage.
+- **Add sources** by pasting text, dropping files onto the panel, or uploading: **PDF**, **Excel** (`.xlsx`, `.xls`, `.ods`), **Word** (`.docx`), CSV/TSV, JSON, Markdown, code, logs and other text files. Documents persist in local storage.
+- **Local parsing**: PDFs, spreadsheets and Word files are converted to text in the browser with pdf.js, SheetJS and mammoth - the files themselves are never uploaded.
 - **Local embeddings** with `all-MiniLM-L6-v2` (384-dimensional, quantized) running through ONNX Runtime Web - no API key needed.
 - **Semantic retrieval** with cosine similarity over overlapping document chunks.
 - **Cited answers** in two modes:
@@ -46,6 +47,7 @@ Most "chat with your docs" demos send every document to a third-party API. DocuM
 
 - [Next.js 16](https://nextjs.org/) (App Router) + React 19 + TypeScript
 - [transformers.js](https://huggingface.co/docs/transformers.js) 4 (`@huggingface/transformers`) with `Xenova/all-MiniLM-L6-v2`
+- [pdf.js](https://mozilla.github.io/pdf.js/), [SheetJS](https://sheetjs.com/) and [mammoth](https://github.com/mwilliamson/mammoth.js) for local file text extraction
 - Gemini REST API (optional, server-side only)
 - [Vitest](https://vitest.dev/) for unit tests
 - Plain CSS (no UI framework)
@@ -119,6 +121,7 @@ src/
     chunk.ts              Sentence-aware overlapping chunking
     embedder.ts           transformers.js pipeline (browser)
     similarity.ts         Tokenizing, cosine similarity, lexical score
+    file-extract.ts       PDF / Excel / Word / text extraction (browser)
     retrieval.ts          Vector and keyword ranking
     extractive.ts         Local answer synthesis
     storage.ts            localStorage persistence
@@ -134,7 +137,8 @@ docs/                     Screenshots
 - Documents are stored in your browser's local storage and embeddings stay in memory. Nothing is uploaded by the app itself.
 - With AI answers enabled, the retrieved passages (not whole documents) are sent to Gemini. The server route holds the API key.
 - The embedding model is a small, general-purpose sentence encoder; very domain-specific wording may retrieve poorly. The eval script is the place to measure that.
-- PDF extraction is not built in - paste the text or upload a text-based file.
+- Scanned PDFs (images without a text layer) extract no text - OCR is not included. The app reports this instead of adding an empty document.
+- The PDF worker script is fetched from a CDN on first PDF use (the parser itself is bundled), so the very first PDF needs an internet connection.
 - The extractive answer mode stitches together existing sentences; it does not paraphrase.
 
 ## Deployment
